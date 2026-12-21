@@ -1,0 +1,502 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ConnectionMonitor.App.ViewModels"
+        xmlns:controls="using:ConnectionMonitor.App.Controls"
+        x:Class="ConnectionMonitor.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="ConnectionMonitor"
+        Icon="/Assets/app.ico"
+        Width="1180" Height="760" MinWidth="820" MinHeight="540"
+        Background="{DynamicResource WindowBg}" Foreground="{DynamicResource TextPrimary}"
+        FontFamily="{StaticResource TextFont}" FontSize="13">
+
+  <Window.Styles>
+    <!-- Menu laterale: le pagine sono le schede di un TabControl, disegnate come voci di menu (come DynamicGamma). -->
+    <Style Selector="TabControl.nav">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="2" />
+        </ItemsPanelTemplate>
+      </Setter>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid ColumnDefinitions="208,*">
+            <!-- Il margine sta sul contenitore: il tema Fluent imposta il proprio su PART_ItemsPresenter. -->
+            <Border Margin="8,64,8,0" VerticalAlignment="Top">
+              <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+            </Border>
+            <ContentPresenter Name="PART_SelectedContentHost" Grid.Column="1"
+                              Content="{TemplateBinding SelectedContent}"
+                              ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <!-- Voce del menu: quella aperta ha la tinta di scelta e una barretta blu davanti. -->
+    <Style Selector="TabItem.nav">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Row" Background="Transparent" BorderBrush="Transparent" BorderThickness="2"
+                  CornerRadius="2" Padding="10,7" MinHeight="36">
+            <DockPanel>
+              <Rectangle Name="Bar" Width="2" Height="14" Margin="0,0,12,0" Fill="{DynamicResource Accent}"
+                         Opacity="0" VerticalAlignment="Center" />
+              <ContentPresenter Name="HeaderHost" Content="{TemplateBinding Header}"
+                                ContentTemplate="{TemplateBinding HeaderTemplate}" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="TabItem.nav:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="TabItem.nav:pointerover /template/ Border#Row">
+      <Setter Property="Background" Value="{DynamicResource Hover}" />
+    </Style>
+    <Style Selector="TabItem.nav:selected">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TabItem.nav:selected /template/ Border#Row">
+      <Setter Property="Background" Value="{DynamicResource Selected}" />
+    </Style>
+    <Style Selector="TabItem.nav:selected /template/ Rectangle#Bar">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="TabItem.nav:focus-visible /template/ Border#Row">
+      <Setter Property="BorderBrush" Value="{DynamicResource FocusRing}" />
+    </Style>
+
+    <!-- Riquadro dei consigli: bordo blu per distinguerlo dalle schede normali. -->
+    <Style Selector="Border.card.advice">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentText}" />
+    </Style>
+    <!-- Voci della legenda: niente sfondo "acceso" del tema; una serie nascosta resta visibile ma sbiadita. -->
+    <Style Selector="ToggleButton.legend">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ToggleButton.legend:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="ToggleButton.legend:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Hover}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="ToggleButton.legend:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Selected}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="ToggleButton.legend:unchecked">
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <!-- Programmi fermi in questo momento: testo secondario invece che pieno. -->
+    <Style Selector="Grid.idle TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+  </Window.Styles>
+
+  <Grid>
+    <!-- Fondo del menu laterale, per tutta l'altezza della finestra -->
+    <Border Width="208" HorizontalAlignment="Left" Background="{DynamicResource RailBg}"
+            BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,0,1,0" />
+
+    <TabControl Classes="nav" SelectedIndex="{Binding SelectedTab}">
+
+    <!-- ===== Panoramica: stato in alto, poi le letture dei target, il grafico e le interruzioni ===== -->
+    <TabItem Classes="nav" Header="{DynamicResource Tab_Overview}">
+    <!-- Con la finestra piccola si scorre la pagina; con quella grande il grafico occupa lo spazio che resta
+         (il contenuto è alto almeno quanto l'area visibile, così la riga del grafico "*" si allarga). -->
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <Border Padding="32,24,32,32" MinHeight="{Binding $parent[ScrollViewer].Viewport.Height}">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="16">
+
+    <!-- Testata: titolo della pagina e azioni -->
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+      <TextBlock Classes="title" Text="{DynamicResource Tab_Overview}" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Content="{DynamicResource LoadTest_Run}" Command="{Binding RunLoadTestCommand}"
+              ToolTip.Tip="{DynamicResource Tip_LoadTest}" />
+      <Button Grid.Column="2" Content="{DynamicResource Report_Export}">
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedRight">
+            <MenuItem Header="{DynamicResource Report_Today}" Command="{Binding ExportReportCommand}" CommandParameter="0" />
+            <MenuItem Header="{DynamicResource Report_Last7}" Command="{Binding ExportReportCommand}" CommandParameter="7" />
+            <MenuItem Header="{DynamicResource Report_Last30}" Command="{Binding ExportReportCommand}" CommandParameter="30" />
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+    </Grid>
+
+    <!-- Consigli sulla scheda di rete (solo se ce ne sono), test sotto carico, stato generale e uptime -->
+    <StackPanel Grid.Row="1" Spacing="12">
+    <Border Classes="card advice" IsVisible="{Binding HasAdapterAdvice}">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+        <TextBlock Text="{DynamicResource Advice_Title}" Classes="section" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="{DynamicResource Advice_Dismiss}" Command="{Binding DismissAdapterAdviceCommand}"
+                VerticalAlignment="Top" />
+        <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" ItemsSource="{Binding AdapterAdvice}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{DynamicResource Advice_Note}" Classes="caption"
+                   TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+    <!-- Test sotto carico: fase in corso, poi esito e misure -->
+    <Border Classes="card" IsVisible="{Binding IsLoadTestVisible}">
+      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="6">
+        <TextBlock Text="{DynamicResource LoadTest_Title}" Classes="section" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="{DynamicResource Advice_Dismiss}" Command="{Binding DismissLoadTestCommand}"
+                IsEnabled="{Binding !RunLoadTestCommand.IsRunning}" VerticalAlignment="Top" />
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding LoadTestStatus}" TextWrapping="Wrap" />
+        <ItemsControl Grid.Row="2" Grid.ColumnSpan="2" ItemsSource="{Binding LoadTestDetails}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <TextBlock Text="{Binding}" Classes="caption" TextWrapping="Wrap" Margin="0,1" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{DynamicResource LoadTest_Note}" Classes="caption"
+                   TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <Border Classes="card">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+          <!-- Spia di stato: un quadrato, mai un cerchio; accanto c'è sempre lo stato scritto. -->
+          <Rectangle Width="12" Height="12" Fill="{Binding StateBrush}" VerticalAlignment="Top" Margin="0,7,0,0" />
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Text="{Binding StateText}" Classes="state" />
+            <TextBlock Text="{Binding StateDetail}" Classes="caption" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding PathText}" Classes="caption" Margin="0,4,0,0" TextWrapping="Wrap"
+                       IsVisible="{Binding PathText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       ToolTip.Tip="{DynamicResource Tip_Path}" />
+            <TextBlock Text="{Binding DnsText}" Classes="caption" Classes.danger="{Binding IsDnsIntercepted}"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding DnsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       ToolTip.Tip="{DynamicResource Tip_Dns}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Border Grid.Column="1" Classes="card" MinWidth="220">
+        <StackPanel Spacing="3">
+          <TextBlock Text="{DynamicResource UptimeToday}" Classes="caps" />
+          <TextBlock Text="{Binding UptimeText}" Classes="state reading" />
+          <TextBlock Text="{Binding DowntimeText}" Classes="caption" />
+        </StackPanel>
+      </Border>
+    </Grid>
+    </StackPanel>
+
+    <!-- Letture per target -->
+    <ItemsControl Grid.Row="2" ItemsSource="{Binding Targets}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel ItemSpacing="12" LineSpacing="12" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:TargetViewModel">
+          <Border Classes="card" Width="196" Padding="12" ToolTip.Tip="{Binding Detail}">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+              <Rectangle Width="8" Height="8" Fill="{Binding StatusBrush}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <!-- Colore della curva nel grafico -->
+              <Rectangle Grid.Row="1" Width="8" Height="2" Fill="{Binding SeriesBrush}" VerticalAlignment="Center"
+                         Margin="0,4,0,0" />
+              <!-- Lettura: numero in evidenza, unità più piccola in secondario -->
+              <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="3">
+                  <TextBlock Text="{Binding LatencyText}" Classes="reading" FontSize="16" VerticalAlignment="Bottom" />
+                  <TextBlock Text="{Binding LatencyUnit}" Classes="reading caption" VerticalAlignment="Bottom"
+                             Margin="0,0,0,1" />
+                </StackPanel>
+                <TextBlock Text="{Binding Kind}" Classes="caps" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding StatsText}" Classes="caption"
+                         Classes.warning="{Binding HasLoss}" Classes.danger="{Binding HasHighLoss}"
+                         TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+              <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Note}" Classes="caption"
+                         Classes.danger="{Binding IsIntercepted}" TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <!-- Solo HTTP: barra DNS / TCP / TLS / risposta -->
+              <ItemsControl Grid.Row="4" Grid.Column="1" ItemsSource="{Binding PhaseSegments}" Margin="0,6,0,0"
+                            ToolTip.Tip="{Binding PhasesText}"
+                            IsVisible="{Binding PhasesText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PhaseSegment">
+                    <Border Background="{Binding Brush}" Width="{Binding Width}" Height="14">
+                      <TextBlock Text="{Binding Label}" Classes="reading" FontSize="10" Foreground="#F8F7F4"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <!-- Grafico + interruzioni -->
+    <Grid Grid.Row="3" ColumnDefinitions="*,280" ColumnSpacing="12" MinHeight="340">
+      <Border x:Name="ChartCard" Classes="card">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+            <ComboBox ItemsSource="{Binding ChartMetrics}" SelectedItem="{Binding SelectedChartMetric}"
+                      MinWidth="120" ToolTip.Tip="{DynamicResource Tip_Metric}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ChartMetric">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <ComboBox Grid.Column="2" ItemsSource="{Binding ChartRanges}" SelectedItem="{Binding SelectedChartRange}"
+                      MinWidth="110" ToolTip.Tip="{DynamicResource Tip_Range}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ChartRange">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <ComboBox Grid.Column="3" ItemsSource="{Binding ChartKinds}" SelectedItem="{Binding SelectedChartKind}"
+                      MinWidth="110" ToolTip.Tip="{DynamicResource Tip_Kind}">
+              <!-- In maiuscoletto come il tipo scritto sulle schede dei target (ICMP, DNS, HTTP) -->
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Text="{Binding}" FontFeatures="+c2sc, +smcp" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <controls:LatencyChart Grid.Row="1" Series="{Binding ChartSeries}" Revision="{Binding ChartRevision}"
+                                 Window="{Binding SelectedChartRange.Window}"
+                                 GapThreshold="{Binding ChartGapThreshold}"
+                                 Unit="{Binding SelectedChartMetric.Unit}"
+                                 MinimumScale="{Binding SelectedChartMetric.MinimumScale}"
+                                 MaximumScale="{Binding SelectedChartMetric.MaximumScale}"
+                                 TooltipBackground="{DynamicResource CardBg}"
+                                 CursorBrush="{DynamicResource TextSecondary}"
+                                 Foreground="{DynamicResource TextPrimary}" />
+
+          <!-- Legenda: un clic su una voce mostra o nasconde la sua curva -->
+          <ItemsControl Grid.Row="2" ItemsSource="{Binding ChartLegend}" Margin="44,0,0,0">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="4" LineSpacing="2" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TargetViewModel">
+                <ToggleButton Classes="legend" IsChecked="{Binding IsShownInChart}"
+                              ToolTip.Tip="{DynamicResource Tip_Legend}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Rectangle Width="14" Height="2" Fill="{Binding SeriesBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" />
+                  </StackPanel>
+                </ToggleButton>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+      </Border>
+
+      <!-- Alta quanto il grafico: un elenco lungo di interruzioni scorre qui dentro invece di allungare la pagina. -->
+      <Border Grid.Column="1" Classes="card" Height="{Binding #ChartCard.Bounds.Height}" VerticalAlignment="Top">
+        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+          <TextBlock Text="{DynamicResource OutagesToday}" Classes="section" />
+          <TextBlock Grid.Row="1" Text="{DynamicResource NoOutages}" Classes="caption" TextWrapping="Wrap"
+                     IsVisible="{Binding HasNoOutages}" />
+          <ScrollViewer Grid.Row="1">
+            <ItemsControl ItemsSource="{Binding Outages}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:OutageItem">
+                  <Border Classes="row">
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10">
+                      <TextBlock Text="{Binding StartText}" Classes="reading" />
+                      <TextBlock Grid.Column="1" Text="{Binding DurationText}" Classes="caption"
+                                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CauseText}" Classes="caption"
+                                 IsVisible="{Binding HasCause}" TextTrimming="CharacterEllipsis"
+                                 ToolTip.Tip="{DynamicResource Tip_OutageCause}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+    </Grid>
+    </Border>
+    </ScrollViewer>
+    </TabItem>
+
+    <!-- ===== Mappa oraria: un giorno per riga, un'ora per colonna ===== -->
+    <TabItem Classes="nav" Header="{DynamicResource Tab_Hourly}">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="32,24,32,32" Spacing="16" x:DataType="vm:MainWindowViewModel">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBlock Classes="title" Text="{DynamicResource Tab_Hourly}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding HourlyMap.Metrics}" SelectedItem="{Binding HourlyMap.SelectedMetric}"
+                      MinWidth="120" ToolTip.Tip="{DynamicResource Tip_Metric}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ChartMetric">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <ComboBox Grid.Column="2" ItemsSource="{Binding HourlyMap.DayRanges}" SelectedItem="{Binding HourlyMap.SelectedDays}"
+                      MinWidth="110" ToolTip.Tip="{DynamicResource Tip_HourlyDays}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:HourlyDays">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <TextBlock Text="{Binding HourlyMap.Summary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+
+          <Border Classes="card">
+            <StackPanel Spacing="2">
+              <!-- Intestazione delle ore -->
+              <Grid ColumnDefinitions="90,*" Margin="0,0,0,4">
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding HourlyMap.HourLabels}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="24" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <TextBlock Text="{Binding}" Classes="caption reading" FontSize="11" HorizontalAlignment="Center" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+              <ItemsControl ItemsSource="{Binding HourlyMap.Rows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:HourRowView">
+                    <Grid ColumnDefinitions="90,*" Margin="0,0,0,2">
+                      <TextBlock Text="{Binding Label}" Classes="caption" VerticalAlignment="Center"
+                                 FontWeight="{Binding LabelWeight}" />
+                      <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}" Margin="{Binding RowMargin}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <UniformGrid Columns="24" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:HourCellView">
+                            <Border Background="{Binding Fill}" Height="22" Margin="1,0" CornerRadius="1"
+                                    ToolTip.Tip="{Binding Tip}" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{DynamicResource Hourly_Note}" Classes="caption" TextWrapping="Wrap" />
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+
+    <!-- ===== Traffico per programma ===== -->
+    <TabItem Classes="nav" Header="{DynamicResource Tab_Traffic}">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="32,24,32,32" Spacing="16" x:DataType="vm:MainWindowViewModel">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Classes="title" Text="{DynamicResource Tab_Traffic}" VerticalAlignment="Center" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Traffic.Periods}" SelectedItem="{Binding Traffic.SelectedPeriod}"
+                      MinWidth="150" ToolTip.Tip="{DynamicResource Tip_TrafficPeriod}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TrafficPeriod">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <TextBlock Text="{Binding Traffic.Status}" TextWrapping="Wrap" FontWeight="SemiBold" />
+
+          <Border Classes="card" Padding="16,10,16,6" IsVisible="{Binding Traffic.IsAvailable}">
+            <StackPanel>
+              <Grid ColumnDefinitions="*,110,110,110,110" Margin="0,0,0,4">
+                <TextBlock Text="{DynamicResource Traffic_Process}" Classes="caps" />
+                <TextBlock Grid.Column="1" Text="{DynamicResource Traffic_RateIn}" Classes="caps" TextAlignment="Right" />
+                <TextBlock Grid.Column="2" Text="{DynamicResource Traffic_RateOut}" Classes="caps" TextAlignment="Right" />
+                <TextBlock Grid.Column="3" Text="{DynamicResource Traffic_TotalIn}" Classes="caps" TextAlignment="Right" />
+                <TextBlock Grid.Column="4" Text="{DynamicResource Traffic_TotalOut}" Classes="caps" TextAlignment="Right" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding Traffic.Rows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TrafficRow">
+                    <Border Classes="row">
+                      <!-- I programmi fermi in questo momento hanno il testo secondario -->
+                      <Grid ColumnDefinitions="*,110,110,110,110" Classes.idle="{Binding !IsActive}">
+                        <TextBlock Text="{Binding Process}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="{Binding RateIn}" Classes="reading" FontSize="12" TextAlignment="Right" />
+                        <TextBlock Grid.Column="2" Text="{Binding RateOut}" Classes="reading" FontSize="12" TextAlignment="Right" />
+                        <TextBlock Grid.Column="3" Text="{Binding TotalIn}" Classes="reading" FontSize="12" TextAlignment="Right" />
+                        <TextBlock Grid.Column="4" Text="{Binding TotalOut}" Classes="reading" FontSize="12" TextAlignment="Right" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{DynamicResource Traffic_Note}" Classes="caption" TextWrapping="Wrap" />
+        </StackPanel>
+      </ScrollViewer>
+    </TabItem>
+    </TabControl>
+
+    <!-- Testata del menu: icona e nome -->
+    <StackPanel Width="208" HorizontalAlignment="Left" VerticalAlignment="Top" Orientation="Horizontal"
+                Spacing="10" Margin="0,20,0,0" IsHitTestVisible="False">
+      <Image Source="/Assets/app-256.png" Width="20" Height="20" Margin="20,0,0,0" />
+      <TextBlock Text="ConnectionMonitor" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+    </StackPanel>
+
+    <!-- Piede del menu: lingua e tema -->
+    <Grid Width="208" HorizontalAlignment="Left" VerticalAlignment="Bottom" ColumnDefinitions="*,Auto"
+          ColumnSpacing="8" Margin="0,0,0,16">
+      <ComboBox Margin="16,0,0,0" HorizontalAlignment="Stretch" ItemsSource="{Binding Languages}"
+                SelectedItem="{Binding SelectedLanguage}" ToolTip.Tip="{DynamicResource Tip_Language}" />
+      <Button Grid.Column="1" Classes="icon" Margin="0,0,16,0" Command="{Binding ToggleThemeCommand}"
+              ToolTip.Tip="{Binding ThemeToggleTip}" AutomationProperties.Name="{Binding ThemeToggleTip}">
+        <Panel>
+          <!-- Nel tema chiaro si mostra la luna (passa allo scuro), nello scuro il sole. -->
+          <TextBlock Text="&#xE708;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                     IsVisible="{Binding !IsDarkTheme}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <TextBlock Text="&#xE706;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                     IsVisible="{Binding IsDarkTheme}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+      </Button>
+    </Grid>
+  </Grid>
+</Window>

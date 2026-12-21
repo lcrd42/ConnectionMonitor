@@ -1,0 +1,275 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ConnectionMonitor.App.App"
+             RequestedThemeVariant="Default">
+  <!-- Stile "Monitor di calibrazione", lo stesso di DynamicGamma: grafite neutra appena calda, un solo accento
+       blu (il blu del logo; DynamicGamma usa l'arancio), righe sottili invece di ombre, angoli vivi (2), letture in carattere a spaziatura fissa.
+       Nomi delle chiavi e neutri sono quelli di DynamicGamma (Themes/Dark.xaml e Themes/Light.xaml). -->
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <!-- Superfici -->
+          <SolidColorBrush x:Key="WindowBg" Color="#EFEDE9" />
+          <SolidColorBrush x:Key="RailBg" Color="#E5E2DD" />
+          <SolidColorBrush x:Key="CardBg" Color="#F8F7F4" />
+          <SolidColorBrush x:Key="CardBorder" Color="#D3CFC8" />
+          <SolidColorBrush x:Key="Hover" Color="#E3E0DA" />
+          <SolidColorBrush x:Key="Selected" Color="#D9D5CD" />
+          <!-- Testi -->
+          <SolidColorBrush x:Key="TextPrimary" Color="#1B1A18" />
+          <SolidColorBrush x:Key="TextSecondary" Color="#5C5850" />
+          <!-- Campi: il bordo resta ad almeno 3:1 sullo sfondo -->
+          <SolidColorBrush x:Key="InputBg" Color="#F8F7F4" />
+          <SolidColorBrush x:Key="InputBorder" Color="#858076" />
+          <SolidColorBrush x:Key="Track" Color="#CFCBC3" />
+          <!-- Accento: Accent per i riempimenti, AccentText (più scuro sul chiaro) per testo, bordi e focus -->
+          <SolidColorBrush x:Key="Accent" Color="#2563EB" />
+          <SolidColorBrush x:Key="AccentHover" Color="#1F55C9" />
+          <SolidColorBrush x:Key="AccentText" Color="#1F55C9" />
+          <SolidColorBrush x:Key="OnAccent" Color="#F8F7F4" />
+          <SolidColorBrush x:Key="FocusRing" Color="#1F55C9" />
+          <!-- Testi di stato (perdita alta, DNS intercettato / perdita lieve) -->
+          <SolidColorBrush x:Key="Danger" Color="#B3261E" />
+          <SolidColorBrush x:Key="Warning" Color="#875F00" />
+
+          <!-- Controlli del tema Fluent con i colori qui sopra -->
+          <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E3E0DA" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#D9D5CD" />
+          <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ButtonForeground" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#5C5850" />
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#858076" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#5C5850" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#858076" />
+          <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#D3CFC8" />
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#F8F7F4" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#F8F7F4" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#F8F7F4" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#F8F7F4" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#EFEDE9" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#858076" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#5C5850" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#1F55C9" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#D3CFC8" />
+          <SolidColorBrush x:Key="ComboBoxForeground" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ComboBoxForegroundFocused" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ComboBoxForegroundFocusedPressed" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#5C5850" />
+          <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundFocused" Color="#5C5850" />
+          <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundFocusedPressed" Color="#5C5850" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#F8F7F4" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#858076" />
+          <SolidColorBrush x:Key="ComboBoxItemForeground" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ComboBoxItemForegroundPressed" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPressed" Color="#1B1A18" />
+          <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#E3E0DA" />
+          <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#D9D5CD" />
+          <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#D9D5CD" />
+          <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#D9D5CD" />
+          <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#D9D5CD" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#F8F7F4" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#858076" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#1B1A18" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#1B1A18" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForegroundPressed" Color="#1B1A18" />
+          <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#E3E0DA" />
+          <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#D9D5CD" />
+          <SolidColorBrush x:Key="ToolTipBackground" Color="#F8F7F4" />
+          <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#858076" />
+          <SolidColorBrush x:Key="ToolTipForeground" Color="#1B1A18" />
+          <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#1F55C9" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="WindowBg" Color="#141413" />
+          <SolidColorBrush x:Key="RailBg" Color="#0F0F0E" />
+          <SolidColorBrush x:Key="CardBg" Color="#1A1A18" />
+          <SolidColorBrush x:Key="CardBorder" Color="#2E2D2A" />
+          <SolidColorBrush x:Key="Hover" Color="#21201E" />
+          <SolidColorBrush x:Key="Selected" Color="#2A2926" />
+          <SolidColorBrush x:Key="TextPrimary" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="TextSecondary" Color="#9C978D" />
+          <SolidColorBrush x:Key="InputBg" Color="#0F0F0E" />
+          <SolidColorBrush x:Key="InputBorder" Color="#6F6A62" />
+          <SolidColorBrush x:Key="Track" Color="#3A3935" />
+          <SolidColorBrush x:Key="Accent" Color="#5B9BEF" />
+          <SolidColorBrush x:Key="AccentHover" Color="#6AA3EE" />
+          <SolidColorBrush x:Key="AccentText" Color="#5B9BEF" />
+          <SolidColorBrush x:Key="OnAccent" Color="#141413" />
+          <SolidColorBrush x:Key="FocusRing" Color="#5B9BEF" />
+          <SolidColorBrush x:Key="Danger" Color="#EC7B68" />
+          <SolidColorBrush x:Key="Warning" Color="#D9B65A" />
+
+          <SolidColorBrush x:Key="ButtonBackground" Color="Transparent" />
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#21201E" />
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2A2926" />
+          <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+          <SolidColorBrush x:Key="ButtonForeground" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#9C978D" />
+          <SolidColorBrush x:Key="ButtonBorderBrush" Color="#6F6A62" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#9C978D" />
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#6F6A62" />
+          <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#2E2D2A" />
+          <SolidColorBrush x:Key="ComboBoxBackground" Color="#0F0F0E" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#0F0F0E" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#0F0F0E" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#0F0F0E" />
+          <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#141413" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#6F6A62" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#9C978D" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#5B9BEF" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#2E2D2A" />
+          <SolidColorBrush x:Key="ComboBoxForeground" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ComboBoxForegroundFocused" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ComboBoxForegroundFocusedPressed" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#9C978D" />
+          <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundFocused" Color="#9C978D" />
+          <SolidColorBrush x:Key="ComboBoxDropDownGlyphForegroundFocusedPressed" Color="#9C978D" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#1A1A18" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#6F6A62" />
+          <SolidColorBrush x:Key="ComboBoxItemForeground" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ComboBoxItemForegroundPressed" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPressed" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#21201E" />
+          <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#2A2926" />
+          <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#2A2926" />
+          <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#2A2926" />
+          <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPressed" Color="#2A2926" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#1A1A18" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#6F6A62" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForegroundPressed" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#21201E" />
+          <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#2A2926" />
+          <SolidColorBrush x:Key="ToolTipBackground" Color="#1A1A18" />
+          <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#6F6A62" />
+          <SolidColorBrush x:Key="ToolTipForeground" Color="#E8E4DC" />
+          <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#5B9BEF" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <!-- Angoli vivi su controlli e menu; focus da tastiera: contorno pieno di 2 px, senza il secondo bordo. -->
+      <CornerRadius x:Key="ControlCornerRadius">2</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">2</CornerRadius>
+      <Thickness x:Key="SystemControlFocusVisualPrimaryThickness">2</Thickness>
+      <Thickness x:Key="SystemControlFocusVisualSecondaryThickness">0</Thickness>
+      <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="Transparent" />
+
+      <FontFamily x:Key="TextFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+      <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+      <!-- Letture (ms, %, ore, byte/s), come sul display di uno strumento -->
+      <FontFamily x:Key="NumberFont">Cascadia Mono, Consolas</FontFamily>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <!-- Le parti dei controlli che non hanno una chiave propria (barre di scorrimento, menu) prendono la tavolozza. -->
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#2563EB" RegionColor="#EFEDE9" ErrorText="#B3261E"
+                               BaseHigh="#1B1A18" BaseMediumHigh="#3A3833" BaseMedium="#5C5850" BaseMediumLow="#858076"
+                               BaseLow="#D3CFC8" AltHigh="#F8F7F4" AltMediumHigh="#F8F7F4" AltMedium="#F8F7F4"
+                               AltMediumLow="#EFEDE9" AltLow="#EFEDE9" ChromeLow="#E5E2DD" ChromeMediumLow="#EFEDE9"
+                               ChromeMedium="#E3E0DA" ChromeHigh="#858076" ChromeAltLow="#1B1A18"
+                               ChromeDisabledHigh="#D3CFC8" ChromeDisabledLow="#858076" ChromeGray="#5C5850"
+                               ChromeWhite="#F8F7F4" ListLow="#E3E0DA" ListMedium="#D9D5CD" />
+        <ColorPaletteResources x:Key="Dark" Accent="#5B9BEF" RegionColor="#141413" ErrorText="#EC7B68"
+                               BaseHigh="#E8E4DC" BaseMediumHigh="#CFCAC1" BaseMedium="#9C978D" BaseMediumLow="#6F6A62"
+                               BaseLow="#3A3935" AltHigh="#141413" AltMediumHigh="#1A1A18" AltMedium="#1A1A18"
+                               AltMediumLow="#21201E" AltLow="#21201E" ChromeLow="#0F0F0E" ChromeMediumLow="#1A1A18"
+                               ChromeMedium="#21201E" ChromeHigh="#6F6A62" ChromeAltLow="#E8E4DC"
+                               ChromeDisabledHigh="#3A3935" ChromeDisabledLow="#6F6A62" ChromeGray="#9C978D"
+                               ChromeWhite="#E8E4DC" ListLow="#21201E" ListMedium="#2A2926" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <!-- Pulsanti: stessa altezza (32) delle caselle a discesa. -->
+    <Style Selector="Button">
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Pulsante con solo un'icona: niente bordo, l'icona si accende al passaggio. -->
+    <Style Selector="Button.icon">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style Selector="Button.icon:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+
+    <!-- Testi: due misure fanno il lavoro (13 e 12), più titolo (20) e stato (18). Le pagine non hanno ombre
+         né sfumature: la gerarchia è data solo da misura, peso e colore del testo. -->
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.state">
+      <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <!-- Intestazione di colonna o di gruppo, in maiuscoletto. -->
+    <Style Selector="TextBlock.caps">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontFeatures" Value="+c2sc, +smcp" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+    </Style>
+    <!-- Lettura di uno strumento: cifre a spaziatura fissa che non saltano quando il valore cambia. -->
+    <Style Selector="TextBlock.reading">
+      <Setter Property="FontFamily" Value="{StaticResource NumberFont}" />
+    </Style>
+    <Style Selector="TextBlock.warning">
+      <Setter Property="Foreground" Value="{DynamicResource Warning}" />
+    </Style>
+    <Style Selector="TextBlock.danger">
+      <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+    </Style>
+
+    <!-- Riquadri: bordo sottile, niente ombra, angoli vivi. -->
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource CardBg}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+    <!-- Riga di un elenco: una riga sottile sotto, come in un elenco stampato. -->
+    <Style Selector="Border.row">
+      <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="0,7" />
+    </Style>
+  </Application.Styles>
+</Application>

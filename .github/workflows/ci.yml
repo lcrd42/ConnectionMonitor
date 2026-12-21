@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore ConnectionMonitor.slnx
+
+      - name: Format check
+        run: dotnet format ConnectionMonitor.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build ConnectionMonitor.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution ConnectionMonitor.slnx -c Release --no-build

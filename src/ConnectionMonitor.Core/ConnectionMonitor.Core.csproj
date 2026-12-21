@@ -1,0 +1,5 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Modelli, interfacce e logica di analisi. Nessuna dipendenza da Windows o da librerie esterne. -->
+
+</Project>

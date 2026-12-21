@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ConnectionMonitor.App/ConnectionMonitor.App.csproj" />
+    <Project Path="src/ConnectionMonitor.Contracts/ConnectionMonitor.Contracts.csproj" />
+    <Project Path="src/ConnectionMonitor.Core/ConnectionMonitor.Core.csproj" />
+    <Project Path="src/ConnectionMonitor.Probes/ConnectionMonitor.Probes.csproj" />
+    <Project Path="src/ConnectionMonitor.Service/ConnectionMonitor.Service.csproj" />
+    <Project Path="src/ConnectionMonitor.Storage/ConnectionMonitor.Storage.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ConnectionMonitor.Core.Tests/ConnectionMonitor.Core.Tests.csproj" />
+    <Project Path="tests/ConnectionMonitor.Probes.Tests/ConnectionMonitor.Probes.Tests.csproj" />
+    <Project Path="tests/ConnectionMonitor.Storage.Tests/ConnectionMonitor.Storage.Tests.csproj" />
+  </Folder>
+</Solution>

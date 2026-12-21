@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ConnectionMonitor.Storage\ConnectionMonitor.Storage.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,16 @@
+## .NET
+artifacts/
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+
+## Dati e log locali del servizio in sviluppo
+src/ConnectionMonitor.Service/data/
+src/ConnectionMonitor.Service/logs/
+*.db
+*.db-wal
+*.db-shm

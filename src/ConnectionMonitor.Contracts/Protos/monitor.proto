@@ -1,0 +1,254 @@
+syntax = "proto3";
+
+package connectionmonitor.v1;
+
+option csharp_namespace = "ConnectionMonitor.Contracts";
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+
+// API esposta dal servizio all'app, su named pipe locale.
+service Monitor {
+  // Invia subito lo stato attuale e poi un aggiornamento a ogni ciclo di sonde.
+  rpc WatchStatus (google.protobuf.Empty) returns (stream StatusSnapshot);
+
+  // Campioni grezzi a partire da un istante (per riempire il grafico all'avvio).
+  rpc GetSamples (GetSamplesRequest) returns (GetSamplesResponse);
+
+  // Storico aggregato in intervalli (bucket) per il grafico: adatto anche a finestre di giorni.
+  rpc GetHistory (GetHistoryRequest) returns (GetHistoryResponse);
+
+  // Dati per il report di un periodo: uptime, interruzioni, statistiche per target e per giorno.
+  rpc GetReport (GetReportRequest) returns (Report);
+
+  // Uptime e outage della giornata (ora locale del servizio).
+  rpc GetDailySummary (google.protobuf.Empty) returns (DailySummary);
+
+  // Traffico per programma: velocità attuale e totale dal periodo richiesto.
+  rpc GetTraffic (GetTrafficRequest) returns (TrafficReport);
+}
+
+message GetTrafficRequest {
+  google.protobuf.Timestamp from = 1;
+}
+
+enum TrafficAvailability {
+  TRAFFIC_AVAILABILITY_STARTING = 0;
+  TRAFFIC_AVAILABILITY_RUNNING = 1;
+  // Servono i permessi di sistema: il servizio deve essere installato.
+  TRAFFIC_AVAILABILITY_NOT_ELEVATED = 2;
+  TRAFFIC_AVAILABILITY_FAILED = 3;
+  // Spento da configurazione (Monitor:TrafficPerProcess).
+  TRAFFIC_AVAILABILITY_DISABLED = 4;
+}
+
+message ProcessTraffic {
+  string process = 1;
+  // Byte ricevuti/inviati dall'inizio del periodo.
+  int64 bytes_in = 2;
+  int64 bytes_out = 3;
+  // Velocità negli ultimi secondi, in byte al secondo.
+  double rate_in = 4;
+  double rate_out = 5;
+}
+
+message TrafficReport {
+  TrafficAvailability availability = 1;
+  repeated ProcessTraffic processes = 2;
+}
+
+enum ConnectionState {
+  CONNECTION_STATE_UNKNOWN = 0;
+  CONNECTION_STATE_ONLINE = 1;
+  CONNECTION_STATE_DEGRADED = 2;
+  CONNECTION_STATE_OFFLINE = 3;
+}
+
+// Dove si trova probabilmente il guasto quando Internet non risponde.
+enum FaultLocation {
+  FAULT_LOCATION_UNKNOWN = 0;
+  // Il router non risponde (o non c'è rete): Wi-Fi, cavo o router.
+  FAULT_LOCATION_LOCAL_NETWORK = 1;
+  // Il router risponde, il provider no: modem, linea o provider.
+  FAULT_LOCATION_ISP = 2;
+  // Router e provider rispondono: problema oltre il provider.
+  FAULT_LOCATION_INTERNET = 3;
+}
+
+// Il percorso dal PC a Internet scoperto dal servizio. Campi vuoti se non trovati.
+message NetworkPath {
+  string gateway = 1;
+  string isp = 2;
+  // Posizione del nodo del provider nel traceroute (1 = il router); 0 se sconosciuta.
+  int32 isp_hop = 3;
+}
+
+message StatusSnapshot {
+  google.protobuf.Timestamp timestamp = 1;
+  ConnectionState state = 2;
+  repeated Sample targets = 3;
+  // Presente solo durante un outage.
+  Outage active_outage = 4;
+  // Statistiche per target sugli ultimi stats_window.
+  repeated TargetStats stats = 5;
+  google.protobuf.Duration stats_window = 6;
+  // Solo con stato offline: dove si trova probabilmente il guasto in questo ciclo.
+  FaultLocation fault = 7;
+  NetworkPath path = 8;
+  // Ultimo controllo del DNS intercettato; assente finché non ne è stato fatto uno.
+  DnsCheck dns = 9;
+}
+
+message DnsCheck {
+  google.protobuf.Timestamp checked_at = 1;
+  // Una query a 192.0.2.1 (dove non esiste alcun server DNS) ha avuto risposta: il traffico DNS viene deviato.
+  bool bogon_redirected = 2;
+  // IP con cui esce su Internet il resolver che ha risposto al posto di 192.0.2.1.
+  string bogon_resolver = 3;
+  repeated DnsResolverCheck resolvers = 4;
+}
+
+message DnsResolverCheck {
+  string target = 1;
+  string resolver = 2;
+  // Salto a cui arriva la prima risposta DNS e salti fino al resolver; 0 se sconosciuti.
+  int32 answer_hop = 3;
+  int32 path_hops = 4;
+  // Risponde qualcuno a metà strada al posto del resolver.
+  bool intercepted = 5;
+  // Il nodo a quel salto, se noto.
+  string interceptor = 6;
+}
+
+message TargetStats {
+  string target = 1;
+  int32 samples = 2;
+  int32 failures = 3;
+  // Media delle sonde riuscite; assente se sono fallite tutte.
+  google.protobuf.DoubleValue avg_latency_ms = 4;
+  // Variazione media tra sonde consecutive riuscite; assente con meno di due.
+  google.protobuf.DoubleValue jitter_ms = 5;
+  // Solo target HTTP: media di ogni fase sulle sonde riuscite della finestra.
+  HttpPhases avg_phases = 6;
+}
+
+message Sample {
+  string target = 1;
+  string kind = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  bool success = 4;
+  google.protobuf.DoubleValue latency_ms = 5;
+  string error = 6;
+  // Solo sonde HTTP riuscite: in quali fasi è passato il tempo.
+  HttpPhases phases = 7;
+}
+
+// Scomposizione di una richiesta HTTP, in millisecondi. tls_ms = 0 per http.
+message HttpPhases {
+  double dns_ms = 1;
+  double connect_ms = 2;
+  double tls_ms = 3;
+  double response_ms = 4;
+}
+
+message Outage {
+  int64 id = 1;
+  google.protobuf.Timestamp start = 2;
+  // Assente se l'outage è ancora in corso.
+  google.protobuf.Timestamp end = 3;
+  // Dove si trovava il guasto all'inizio dell'outage.
+  FaultLocation cause = 4;
+}
+
+message GetSamplesRequest {
+  google.protobuf.Timestamp from = 1;
+}
+
+message GetSamplesResponse {
+  repeated Sample samples = 1;
+}
+
+message GetHistoryRequest {
+  google.protobuf.Timestamp from = 1;
+  // Durata di ogni bucket; zero = un punto per campione. Il servizio può allargarlo per limitare i punti.
+  google.protobuf.Duration bucket = 2;
+}
+
+message HistoryBucket {
+  string target = 1;
+  string kind = 2;
+  google.protobuf.Timestamp start = 3;
+  int32 samples = 4;
+  int32 successes = 5;
+  // Media delle sole sonde riuscite; assente se sono fallite tutte.
+  google.protobuf.DoubleValue avg_latency_ms = 6;
+  // Media delle |differenze| tra sonde consecutive riuscite, su jitter_count coppie; assente se nessuna.
+  google.protobuf.DoubleValue jitter_ms = 7;
+  int32 jitter_count = 8;
+}
+
+message GetHistoryResponse {
+  repeated HistoryBucket buckets = 1;
+  // Il campione più recente incluso: quelli live successivi vanno aggiunti, gli altri sono già contati.
+  google.protobuf.Timestamp last_sample = 2;
+  // Bucket effettivamente usato.
+  google.protobuf.Duration bucket = 3;
+}
+
+message GetReportRequest {
+  google.protobuf.Timestamp from = 1;
+  // Assente = adesso.
+  google.protobuf.Timestamp to = 2;
+}
+
+message Report {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+  google.protobuf.Timestamp generated_at = 3;
+  // Tempo in cui il servizio ha raccolto dati: l'uptime è calcolato su questo.
+  google.protobuf.Duration monitored = 4;
+  google.protobuf.Duration downtime = 5;
+  // Assente se nel periodo non ci sono dati.
+  google.protobuf.DoubleValue uptime_percent = 6;
+  repeated Outage outages = 7;
+  repeated TargetReport targets = 8;
+  // Un elemento per giorno (ora locale del servizio), dal più vecchio.
+  repeated DayReport days = 9;
+  NetworkPath path = 10;
+  DnsCheck dns = 11;
+}
+
+message TargetReport {
+  string target = 1;
+  string kind = 2;
+  int32 samples = 3;
+  int32 failures = 4;
+  google.protobuf.DoubleValue avg_latency_ms = 5;
+  google.protobuf.DoubleValue min_latency_ms = 6;
+  google.protobuf.DoubleValue max_latency_ms = 7;
+  google.protobuf.DoubleValue jitter_ms = 8;
+  // Solo HTTP, e solo per il periodo coperto dai dati grezzi (7 giorni).
+  HttpPhases avg_phases = 9;
+  // "Internet", "Gateway" o "Isp".
+  string role = 10;
+}
+
+message DayReport {
+  // Mezzanotte locale del giorno.
+  google.protobuf.Timestamp day = 1;
+  google.protobuf.Duration monitored = 2;
+  google.protobuf.DoubleValue uptime_percent = 3;
+  int32 outages = 4;
+  // Media dei ping verso Internet (esclusi router e provider).
+  google.protobuf.DoubleValue avg_ping_ms = 5;
+  // Controlli falliti verso Internet, in percentuale.
+  google.protobuf.DoubleValue loss_percent = 6;
+}
+
+message DailySummary {
+  double uptime_percent = 1;
+  google.protobuf.Duration downtime = 2;
+  repeated Outage outages = 3;
+}
