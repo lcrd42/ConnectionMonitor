@@ -2,50 +2,50 @@
 
 <img src="src/ConnectionMonitor.App/Assets/app-256.png" alt="" width="96">
 
-Programma per Windows che tiene d'occhio la connessione a Internet e aiuta a capire **dove nasce il problema** quando qualcosa non va: nel router di casa, nella rete del provider o su Internet.
+A Windows program that keeps an eye on your Internet connection and helps you understand **where the problem starts** when something goes wrong: in your home router, in your provider's network or on the Internet.
 
-## Scarica
+## Download
 
-**[Scarica l'ultima versione](https://github.com/lcrd42/ConnectionMonitor/releases/latest)**: prendi il file `ConnectionMonitor-Setup-….exe`.
+**[Download the latest version](https://github.com/lcrd42/ConnectionMonitor/releases/latest)**: get the `ConnectionMonitor-Setup-….exe` file.
 
-1. Apri il file e conferma la richiesta di amministratore.
-2. Avvia ConnectionMonitor dal menu Start.
+1. Open the file and accept the administrator prompt.
+2. Start ConnectionMonitor from the Start menu.
 
-Serve Windows 10 o 11 a 64 bit. Non c'è altro da installare.
+It needs 64-bit Windows 10 or 11. There is nothing else to install.
 
-Il setup non ha una firma digitale, quindi Windows può mostrare l'avviso "PC protetto da Windows": per proseguire scegli *Ulteriori informazioni*, poi *Esegui comunque*.
+The setup is not digitally signed, so Windows may show the "Windows protected your PC" warning: to continue, choose *More info*, then *Run anyway*.
 
-Per aggiornare il programma apri il setup più recente. Per toglierlo usa le Impostazioni di Windows, come per qualsiasi app.
+To update the program, open the latest setup. To remove it, use Windows Settings, as with any other app.
 
-## Cosa fa
+## What it does
 
-- **Panoramica**: stato della connessione, latenza, jitter e pacchetti persi verso router, provider e Internet, con il grafico nel tempo e l'elenco delle interruzioni.
-- **Mappa oraria**: in quali ore la connessione va peggio.
-- **Traffico**: quanto scarica e carica ogni programma.
-- **Test sotto carico**: controlla se la linea rallenta quando è piena, per esempio durante un download (bufferbloat).
-- **Report**: riepilogo di oggi, degli ultimi 7 o degli ultimi 30 giorni.
+- **Overview**: connection status, latency, jitter and packet loss towards the router, the provider and the Internet, with a chart over time and the list of outages.
+- **Hourly map**: the hours when the connection is at its worst.
+- **Traffic**: how much each program downloads and uploads.
+- **Load test**: checks whether the line slows down when it is full, for example during a download (bufferbloat).
+- **Report**: a summary of today, the last 7 days or the last 30 days.
 
-L'app è in italiano e in inglese, con tema chiaro e scuro.
+The app is available in English and Italian, with a light and a dark theme.
 
-## Come funziona
+## How it works
 
-L'app mostra i dati; a raccoglierli è un servizio di Windows, che lavora solo mentre l'app è aperta. Ogni 2 secondi misura la risposta di router, provider e alcuni server pubblici (Cloudflare, Google, Quad9).
+The app shows the data; a Windows service collects it, and runs only while the app is open. Every 2 seconds it measures the response of the router, the provider and a few public servers (Cloudflare, Google, Quad9).
 
 ## Privacy
 
-Le misure e lo storico restano sul tuo PC, in `C:\ProgramData\ConnectionMonitor`, leggibili solo dagli amministratori. Il programma contatta solo i server che usa per le misure e non invia statistiche a nessuno.
+Measurements and history stay on your PC, in `C:\ProgramData\ConnectionMonitor`, readable only by administrators. The program contacts only the servers it uses for its measurements and sends no statistics to anyone.
 
-I report contengono indirizzi della tua rete: rileggili prima di condividerli.
+Reports contain addresses from your network: read them before you share them.
 
-Disinstallando il programma lo storico resta: per eliminarlo cancella quella cartella.
+Uninstalling the program keeps the history: to remove it, delete that folder.
 
-## Se un gioco segnala problemi
+## If a game reports problems
 
-Il traffico per programma legge gli eventi di rete di Windows e alcuni sistemi anti-cheat potrebbero non gradirlo. Se un gioco ti disconnette, prova a chiudere ConnectionMonitor mentre giochi.
+Traffic per program reads Windows network events, and some anti-cheat systems may not like that. If a game disconnects you, try closing ConnectionMonitor while you play.
 
-## Compilare dal codice
+## Building from source
 
-Serve l'SDK .NET 10 o successivo.
+You need the .NET 10 SDK or later.
 
 ```
 dotnet build ConnectionMonitor.slnx
