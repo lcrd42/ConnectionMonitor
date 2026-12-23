@@ -78,4 +78,4 @@ jobs:
           $version = "${{ github.ref_name }}".TrimStart('v')
           gh release create "${{ github.ref_name }}" "artifacts/installer/ConnectionMonitor-Setup-$version.exe" `
             --title "ConnectionMonitor $version" `
-            --notes "Scarica ConnectionMonitor-Setup-$version.exe e aprilo: installa l'app e il servizio di monitoraggio (Windows 10/11 a 64 bit, non serve installare .NET). Poi apri ConnectionMonitor dal menu Start."
+            --notes "Download ConnectionMonitor-Setup-$version.exe and open it: it installs the app and the monitoring service (64-bit Windows 10/11, no need to install .NET). Then open ConnectionMonitor from the Start menu."
