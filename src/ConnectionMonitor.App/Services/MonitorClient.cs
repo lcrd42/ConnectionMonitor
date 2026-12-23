@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Security.Principal;
 using ConnectionMonitor.Contracts;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
@@ -32,17 +33,36 @@ public sealed class MonitorClient : IDisposable
     private static async ValueTask<Stream> ConnectPipeAsync(
         SocketsHttpConnectionContext context, CancellationToken cancellationToken)
     {
-        var pipe = new NamedPipeClientStream(".", PipeNames.Monitor, PipeDirection.InOut, PipeOptions.Asynchronous);
+        var pipe = new NamedPipeClientStream(
+            ".", PipeNames.Monitor, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
         try
         {
             // Con un timeout, se il servizio non è avviato l'errore arriva subito invece di restare appesi.
             await pipe.ConnectAsync(ConnectTimeout, cancellationToken).ConfigureAwait(false);
+            EnsureTrustedServer(pipe);
             return pipe;
         }
         catch
         {
             await pipe.DisposeAsync().ConfigureAwait(false);
             throw;
+        }
+    }
+
+    /// <summary>
+    /// A servizio spento un altro programma potrebbe creare una pipe con lo stesso nome e fingersi il servizio.
+    /// La pipe vera è di sistema o amministratori (servizio installato) o dell'utente stesso (sviluppo).
+    /// </summary>
+    private static void EnsureTrustedServer(NamedPipeClientStream pipe)
+    {
+        var owner = pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+        using var user = WindowsIdentity.GetCurrent();
+        if (owner is null
+            || !(owner.IsWellKnown(WellKnownSidType.LocalSystemSid)
+                 || owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)
+                 || owner == user.User))
+        {
+            throw new IOException("La pipe non appartiene al servizio ConnectionMonitor.");
         }
     }
 

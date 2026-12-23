@@ -36,6 +36,40 @@ jobs:
           & $iscc "/DAppVersion=$version" installer\ConnectionMonitor.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # Installa davvero il setup, con un collegamento "ostile" già al posto della cartella dei log, e controlla che
+      # il servizio parta, che la cartella dei dati sia chiusa agli utenti e che la disinstallazione tolga il servizio.
+      - name: Installer test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $data = "$env:ProgramData\ConnectionMonitor"
+          $decoy = "$env:RUNNER_TEMP\decoy"
+          New-Item -ItemType Directory $data, $decoy | Out-Null
+          New-Item -ItemType Junction "$data\logs" -Target $decoy | Out-Null
+
+          $setup = (Get-ChildItem artifacts/installer/*.exe).FullName
+          $p = Start-Process $setup '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup: $($p.ExitCode)" }
+
+          Start-Service ConnectionMonitor
+          Start-Sleep 20
+          if ((Get-Service ConnectionMonitor).Status -ne 'Running') { throw 'Il servizio non resta avviato' }
+
+          if (Get-ChildItem $decoy) { throw 'Il servizio ha scritto attraverso il collegamento' }
+          foreach ($path in $data, "$data\logs", "$data\monitor.db", (Get-ChildItem "$data\logs\*.log")[0].FullName) {
+            $sids = (Get-Acl $path).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]).IdentityReference.Value
+            Write-Host "$path -> $($sids -join ', ')"
+            if (-not $sids -or ($sids | Where-Object { $_ -notin 'S-1-5-18', 'S-1-5-32-544' })) { throw "Permessi troppo larghi: $path" }
+          }
+
+          $pipe = [IO.Pipes.NamedPipeClientStream]::new('.', 'ConnectionMonitor.v1', 'InOut')
+          $pipe.Connect(5000)
+          $pipe.Dispose()
+
+          Start-Process "$env:ProgramFiles\ConnectionMonitor\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait
+          Start-Sleep 5
+          if (Get-Service ConnectionMonitor -ErrorAction SilentlyContinue) { throw 'Servizio ancora presente' }
+
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

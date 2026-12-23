@@ -11,11 +11,16 @@ internal static class PipeSecurityFactory
     /// <summary>
     /// Il servizio gira come LocalSystem, l'app come utente normale: senza questi permessi l'app non
     /// potrebbe collegarsi. Gli utenti autenticati possono solo leggere/scrivere sulla pipe (l'API è in
-    /// sola lettura); creare nuove istanze della pipe resta riservato al processo del servizio e agli admin.
+    /// sola lettura) e solo da questo PC, non dalla rete; creare nuove istanze della pipe resta riservato al processo del servizio e agli admin.
     /// </summary>
     public static PipeSecurity Create()
     {
         var security = new PipeSecurity();
+
+        security.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.NetworkSid, null),
+            PipeAccessRights.FullControl,
+            AccessControlType.Deny));
 
         security.AddAccessRule(new PipeAccessRule(
             new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null),

@@ -17,6 +17,10 @@ AppName=ConnectionMonitor
 AppVersion={#AppVersion}
 AppPublisher=ConnectionMonitor
 DefaultDirName={autopf}\ConnectionMonitor
+; Cartella fissa: fuori da Program Files un utente qualsiasi potrebbe sostituire l'exe del servizio, che gira
+; con i privilegi di sistema.
+DisableDirPage=yes
+UsePreviousAppDir=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
@@ -80,7 +84,7 @@ begin
     Exec(ExpandConstant('{sys}\sc.exe'), 'stop {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, Code);
     for I := 1 to 30 do
     begin
-      Exec(ExpandConstant('{cmd}'), '/C sc query {#ServiceName} | find "STOPPED"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+      Exec(ExpandConstant('{cmd}'), ExpandConstant('/C {sys}\sc.exe query {#ServiceName} | {sys}\find.exe "STOPPED"'), '', SW_HIDE, ewWaitUntilTerminated, Code);
       if Code = 0 then Break;
       Sleep(1000);
     end;

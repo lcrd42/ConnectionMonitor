@@ -13,6 +13,11 @@ using Microsoft.Extensions.Options;
 using Serilog;
 using NetworkPath = ConnectionMonitor.Core.Probing.NetworkPath;
 
+if (OperatingSystem.IsWindows() && WindowsServiceHelpers.IsWindowsService())
+{
+    DataDirectory.Secure();
+}
+
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
